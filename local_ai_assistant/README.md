@@ -1,10 +1,10 @@
-# Local Code Explainer
+# Local AI Task Router
 
-A small command-line learning project stored in the `local_ai_assistant` folder. It reads a short code file and asks a local open-weight model to explain it. The tool is read-only: it does not edit or run the code.
+A small command-line learning project stored in the `local_ai_assistant` folder. Choose a code-explanation or error-log-explanation task; both run through the same local open-weight model. It is read-only and does not edit or execute the files you provide.
 
 ## First business case
 
-A developer learning a codebase can ask for a plain-language explanation of one small file. The intended benefit is less time spent getting oriented, while keeping the code and prompt on the computer.
+A developer learning a codebase can ask for a plain-language explanation of a short code file or error log. The goal is to get oriented faster while keeping the input on the computer.
 
 ## Model and runtime
 
@@ -26,25 +26,33 @@ Download the model weights once:
 
     local_ai_assistant/.venv/bin/python local_ai_assistant/app.py --download-model
 
-The weights are saved under local_ai_assistant/models/ and ignored by Git. Once the download finishes, inference runs directly on this computer; your question and code are not sent to an online service.
+The weights are saved under local_ai_assistant/models/ and ignored by Git. Once the download finishes, inference runs directly on this computer; your question and file contents are not sent to an online service.
 
-## Try the example
+## Try explaining code
 
 From the root of the repository, run:
 
     local_ai_assistant/.venv/bin/python local_ai_assistant/app.py --file local_ai_assistant/example.py "Explain this code for a beginner."
 
-You can ask about another short text file by changing the path and question.
+The `code` task is the default, so `--task code` is optional.
+
+## Try explaining an error log
+
+Use `--task log` to switch to the error-log instruction:
+
+    local_ai_assistant/.venv/bin/python local_ai_assistant/app.py --task log --file local_ai_assistant/example_error.log "Explain this error and suggest one safe next check."
+
+The log task describes what the log shows, distinguishes evidence from a likely cause, and suggests one safe next check. It does not run commands or change files.
 
 ## What the Python code teaches
 
-- The system instruction gives the model a consistent role and boundaries.
-- The prompt contains your question and optional code text.
+- The CLI's `--task` option chooses the task-specific system instruction.
+- The user prompt contains your question and selected file text.
 - Temperature 0.2 makes answers more consistent; raise it for more variety.
-- The maximum answer length is 220 tokens by default; change it with --max-tokens.
+- The maximum answer length is 220 tokens by default; change it with `--max-tokens`.
 
 ## Main files
 
-- app.py reads the CLI arguments and selected code file.
-- local_model.py downloads the public weights and calls llama.cpp locally.
-- example.py is the small sample file used by the first command.
+- `app.py` reads the CLI arguments and selected code or log file.
+- `local_model.py` downloads the public weights and calls llama.cpp locally with the chosen task instruction.
+- `example.py` and `example_error.log` are small sample inputs.

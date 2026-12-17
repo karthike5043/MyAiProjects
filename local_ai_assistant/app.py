@@ -1,4 +1,4 @@
-"""A tiny CLI for asking a local model to explain code."""
+"""A tiny CLI for explaining code and error logs with a local model."""
 
 from __future__ import annotations
 
@@ -7,12 +7,12 @@ from pathlib import Path
 
 from local_model import ask_model, download_model
 
-MAX_CODE_CHARACTERS = 12_000
+MAX_INPUT_CHARACTERS = 12_000
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Ask a tiny local model to explain a short code file."
+        description="Ask a tiny local model to explain a code file or error log."
     )
     parser.add_argument(
         "question",
@@ -20,9 +20,15 @@ def main() -> None:
         help="What you want the model to explain",
     )
     parser.add_argument(
+        "--task",
+        choices=("code", "log"),
+        default="code",
+        help="Use code or error-log instructions (default: code)",
+    )
+    parser.add_argument(
         "--file",
         type=Path,
-        help="Optional code file to include in the question",
+        help="Optional code or error-log file to include in the question",
     )
     parser.add_argument(
         "--download-model",
@@ -55,20 +61,25 @@ def main() -> None:
     if not args.question:
         parser.error("Provide a question, or use --download-model first.")
 
-    code = ""
+    context = ""
     if args.file:
         try:
-            code = args.file.read_text(encoding="utf-8")
+            context = args.file.read_text(encoding="utf-8")
         except OSError as error:
             raise SystemExit(f"Could not read {args.file}: {error}") from error
 
-        if len(code) > MAX_CODE_CHARACTERS:
-            code = code[:MAX_CODE_CHARACTERS] + chr(10) + "[File shortened for this small-model demo.]"
+        if len(context) > MAX_INPUT_CHARACTERS:
+            context = (
+                context[:MAX_INPUT_CHARACTERS]
+                + chr(10)
+                + "[Input shortened for this small-model demo.]"
+            )
 
     try:
         answer = ask_model(
             question=args.question,
-            code=code,
+            context=context,
+            task=args.task,
             temperature=args.temperature,
             max_tokens=args.max_tokens,
         )

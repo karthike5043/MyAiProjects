@@ -19,11 +19,25 @@ MODEL_URL = (
     + "?download=true"
 )
 
-SYSTEM_INSTRUCTION = (
-    "You are a beginner-friendly, read-only code explainer. "
-    "Explain only the code and question provided. Be concise and use plain language. "
-    "If something is unclear, say so. Never claim to run code or edit files."
-)
+SYSTEM_INSTRUCTIONS = {
+    "code": (
+        "You are a beginner-friendly, read-only code explainer. "
+        "Explain only the code and question provided. Be concise and use plain language. "
+        "If something is unclear, say so. Never claim to run code or edit files."
+    ),
+    "log": (
+        "You are a beginner-friendly, read-only error-log explainer. "
+        "Explain what the provided log says, separate visible evidence from likely causes, "
+        "and suggest one safe next check. Use only the log and question provided. "
+        "If the cause is uncertain, say so. Never claim to run commands, inspect the computer, "
+        "or change files or settings."
+    ),
+}
+
+CONTEXT_LABELS = {
+    "code": "Code to explain",
+    "log": "Error log excerpt",
+}
 
 _model: Llama | None = None
 
@@ -64,12 +78,15 @@ def download_model() -> Path:
 
 def ask_model(
     question: str,
-    code: str = "",
+    context: str = "",
+    task: str = "code",
     temperature: float = 0.2,
     max_tokens: int = 220,
 ) -> str:
-    """Build a short prompt and get an answer from the model running on this Mac."""
+    """Build a short task-specific prompt and call the model running on this Mac."""
     global _model
+    if task not in SYSTEM_INSTRUCTIONS:
+        raise RuntimeError("Choose a supported task: code or log.")
     if not MODEL_PATH.is_file():
         raise RuntimeError("Model file missing. First run: python app.py --download-model")
 
@@ -84,12 +101,18 @@ def ask_model(
         )
 
     prompt = f"Question: {question.strip()}"
-    if code.strip():
-        prompt += chr(10) * 2 + "Code to explain:" + chr(10) + code.strip()
+    if context.strip():
+        prompt += (
+            chr(10) * 2
+            + CONTEXT_LABELS[task]
+            + ":"
+            + chr(10)
+            + context.strip()
+        )
 
     result = _model.create_chat_completion(
         messages=[
-            {"role": "system", "content": SYSTEM_INSTRUCTION},
+            {"role": "system", "content": SYSTEM_INSTRUCTIONS[task]},
             {"role": "user", "content": prompt},
         ],
         temperature=temperature,
