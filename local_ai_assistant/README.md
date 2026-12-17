@@ -1,6 +1,6 @@
 # Local Code Explainer
 
-A small command-line learning project in the existing DataStructures GitHub repository. It reads a short code file and asks a local open-weight model to explain it. The tool is read-only: it does not edit or run the code.
+A small command-line learning project stored in the `local_ai_assistant` folder. It reads a short code file and asks a local open-weight model to explain it. The tool is read-only: it does not edit or run the code.
 
 ## First business case
 
@@ -18,7 +18,7 @@ This model is deliberately tiny. Use it for short explanations and summaries, no
 
 ## Setup on macOS
 
-In PyCharm's Terminal, from the DataStructures project folder, install the runtime into a separate local virtual environment:
+Run these commands in PyCharm's Terminal from the root of the repository. This creates a separate local virtual environment:
 
     sh local_ai_assistant/setup_macos.sh
 
@@ -30,7 +30,7 @@ The weights are saved under local_ai_assistant/models/ and ignored by Git. Once 
 
 ## Try the example
 
-From the DataStructures project folder, run:
+From the root of the repository, run:
 
     local_ai_assistant/.venv/bin/python local_ai_assistant/app.py --file local_ai_assistant/example.py "Explain this code for a beginner."
 
